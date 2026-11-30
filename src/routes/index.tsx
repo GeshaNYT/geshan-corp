@@ -128,8 +128,6 @@ function Home() {
         </div>
       </section>
 
-      <PartnersSection />
-
       {/* Сервер */}
       <section>
         <SectionTitle
@@ -148,6 +146,8 @@ function Home() {
         <SectionTitle title="Проекты" to="/resources" more="Ресурсы" />
         <ProjectTree pinFeatured />
       </section>
+
+      <PartnersSection />
     </div>
   );
 }
