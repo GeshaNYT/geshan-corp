@@ -32,6 +32,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { NodeEditor } from "@/components/admin/NodeEditor";
 import { MoveDialog } from "@/components/admin/MoveDialog";
 import { ChannelsAdmin } from "@/components/admin/ChannelsAdmin";
+import { PartnersAdmin } from "@/components/admin/PartnersAdmin";
 import { PlatformsAdmin } from "@/components/admin/PlatformsAdmin";
 import { UsersAdmin } from "@/components/admin/UsersAdmin";
 import { LinkTypesAdmin } from "@/components/admin/LinkTypesAdmin";
@@ -42,8 +43,16 @@ import { repo, resetDemo } from "@/lib/repo";
 import type { NodeKind, SiteNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type AdminTab = "tree" | "channels" | "buttons" | "servers" | "platforms" | "users";
-const TABS: AdminTab[] = ["tree", "channels", "buttons", "servers", "platforms", "users"];
+type AdminTab = "tree" | "channels" | "partners" | "buttons" | "servers" | "platforms" | "users";
+const TABS: AdminTab[] = [
+  "tree",
+  "channels",
+  "partners",
+  "buttons",
+  "servers",
+  "platforms",
+  "users",
+];
 type AdminSearch = { edit?: string; parent?: string; kind?: NodeKind; tab?: AdminTab };
 
 export const Route = createFileRoute("/admin")({
@@ -256,6 +265,7 @@ function AdminPage() {
           [
             ["tree", "Проекты"],
             ["channels", "Каналы"],
+            ["partners", "Партнёры"],
             ["buttons", "Кнопки"],
             ["servers", "Сервер"],
             ["platforms", "Платформы"],
@@ -279,6 +289,7 @@ function AdminPage() {
       </div>
 
       {tab === "channels" && <ChannelsAdmin />}
+      {tab === "partners" && <PartnersAdmin />}
       {tab === "buttons" && <LinkTypesAdmin />}
       {tab === "servers" && <ServersAdmin />}
       {tab === "platforms" && <PlatformsAdmin />}

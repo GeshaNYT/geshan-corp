@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
-type Tab = "tree" | "channels" | "buttons" | "servers" | "platforms" | "users";
+type Tab = "tree" | "channels" | "partners" | "buttons" | "servers" | "platforms" | "users";
 
 /** Карандаш для админа: ведёт в нужную вкладку админ-панели. Остальным не виден */
 export function AdminShortcut({ tab, label }: { tab: Tab; label: string }) {

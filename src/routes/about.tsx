@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
+import { PartnersSection } from "@/components/Partners";
 
 export const Route = createFileRoute("/about")({
   head: () => ({ meta: [{ title: "О корпорации — Geshan Corporation" }] }),
@@ -28,6 +29,9 @@ function About() {
             <p className="text-sm text-muted-foreground">{v.d}</p>
           </div>
         ))}
+      </div>
+      <div className="mt-8">
+        <PartnersSection />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { ArrowRight, Download, FolderTree, Send, Server, Users } from "lucide-re
 import { SectionTitle } from "@/components/PageHeader";
 import { AdminShortcut } from "@/components/AdminShortcut";
 import heroImg from "@/assets/geshan-hero.jpg";
+import { PartnersSection } from "@/components/Partners";
 import { ProjectTree } from "@/components/ProjectTree";
 import { ServerStatus } from "@/components/ServerStatus";
 import { useSite } from "@/lib/data";
@@ -126,6 +127,8 @@ function Home() {
           )}
         </div>
       </section>
+
+      <PartnersSection />
 
       {/* Сервер */}
       <section>
