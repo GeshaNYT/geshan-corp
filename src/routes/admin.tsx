@@ -33,6 +33,7 @@ import { NodeEditor } from "@/components/admin/NodeEditor";
 import { MoveDialog } from "@/components/admin/MoveDialog";
 import { ChannelsAdmin } from "@/components/admin/ChannelsAdmin";
 import { PartnersAdmin } from "@/components/admin/PartnersAdmin";
+import { ForumAdmin } from "@/components/admin/ForumAdmin";
 import { PlatformsAdmin } from "@/components/admin/PlatformsAdmin";
 import { UsersAdmin } from "@/components/admin/UsersAdmin";
 import { LinkTypesAdmin } from "@/components/admin/LinkTypesAdmin";
@@ -43,11 +44,20 @@ import { repo, resetDemo } from "@/lib/repo";
 import type { NodeKind, SiteNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type AdminTab = "tree" | "channels" | "partners" | "buttons" | "servers" | "platforms" | "users";
+type AdminTab =
+  | "tree"
+  | "channels"
+  | "partners"
+  | "forum"
+  | "buttons"
+  | "servers"
+  | "platforms"
+  | "users";
 const TABS: AdminTab[] = [
   "tree",
   "channels",
   "partners",
+  "forum",
   "buttons",
   "servers",
   "platforms",
@@ -266,6 +276,7 @@ function AdminPage() {
             ["tree", "Проекты"],
             ["channels", "Каналы"],
             ["partners", "Партнёры"],
+            ["forum", "Форум"],
             ["buttons", "Кнопки"],
             ["servers", "Сервер"],
             ["platforms", "Платформы"],
@@ -290,6 +301,7 @@ function AdminPage() {
 
       {tab === "channels" && <ChannelsAdmin />}
       {tab === "partners" && <PartnersAdmin />}
+      {tab === "forum" && <ForumAdmin />}
       {tab === "buttons" && <LinkTypesAdmin />}
       {tab === "servers" && <ServersAdmin />}
       {tab === "platforms" && <PlatformsAdmin />}

@@ -13,12 +13,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ChannelsRouteImport } from './routes/channels'
-import { Route as ForumRouteImport } from './routes/forum'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as ServerRouteImport } from './routes/server'
+import { Route as ForumIndexRouteImport } from './routes/forum.index'
+import { Route as ForumCatRouteImport } from './routes/forum.$cat'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
+import { Route as ForumTIdRouteImport } from './routes/forum.t.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -38,11 +40,6 @@ const AdminRoute = AdminRouteImport.update({
 const ChannelsRoute = ChannelsRouteImport.update({
   id: '/channels',
   path: '/channels',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ForumRoute = ForumRouteImport.update({
-  id: '/forum',
-  path: '/forum',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -65,9 +62,24 @@ const ServerRoute = ServerRouteImport.update({
   path: '/server',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForumIndexRoute = ForumIndexRouteImport.update({
+  id: '/forum/',
+  path: '/forum/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForumCatRoute = ForumCatRouteImport.update({
+  id: '/forum/$cat',
+  path: '/forum/$cat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PSlugRoute = PSlugRouteImport.update({
   id: '/p/$slug',
   path: '/p/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForumTIdRoute = ForumTIdRouteImport.update({
+  id: '/forum/t/$id',
+  path: '/forum/t/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -76,24 +88,28 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/channels': typeof ChannelsRoute
-  '/forum': typeof ForumRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
   '/resources': typeof ResourcesRoute
   '/server': typeof ServerRoute
+  '/forum/$cat': typeof ForumCatRoute
   '/p/$slug': typeof PSlugRoute
+  '/forum/': typeof ForumIndexRoute
+  '/forum/t/$id': typeof ForumTIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/channels': typeof ChannelsRoute
-  '/forum': typeof ForumRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
   '/resources': typeof ResourcesRoute
   '/server': typeof ServerRoute
+  '/forum/$cat': typeof ForumCatRoute
   '/p/$slug': typeof PSlugRoute
+  '/forum': typeof ForumIndexRoute
+  '/forum/t/$id': typeof ForumTIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -101,12 +117,14 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
   '/channels': typeof ChannelsRoute
-  '/forum': typeof ForumRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
   '/resources': typeof ResourcesRoute
   '/server': typeof ServerRoute
+  '/forum/$cat': typeof ForumCatRoute
   '/p/$slug': typeof PSlugRoute
+  '/forum/': typeof ForumIndexRoute
+  '/forum/t/$id': typeof ForumTIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -115,36 +133,42 @@ export interface FileRouteTypes {
     | '/about'
     | '/admin'
     | '/channels'
-    | '/forum'
     | '/profile'
     | '/projects'
     | '/resources'
     | '/server'
+    | '/forum/$cat'
     | '/p/$slug'
+    | '/forum/'
+    | '/forum/t/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/admin'
     | '/channels'
-    | '/forum'
     | '/profile'
     | '/projects'
     | '/resources'
     | '/server'
+    | '/forum/$cat'
     | '/p/$slug'
+    | '/forum'
+    | '/forum/t/$id'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/admin'
     | '/channels'
-    | '/forum'
     | '/profile'
     | '/projects'
     | '/resources'
     | '/server'
+    | '/forum/$cat'
     | '/p/$slug'
+    | '/forum/'
+    | '/forum/t/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -152,12 +176,14 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
   ChannelsRoute: typeof ChannelsRoute
-  ForumRoute: typeof ForumRoute
   ProfileRoute: typeof ProfileRoute
   ProjectsRoute: typeof ProjectsRoute
   ResourcesRoute: typeof ResourcesRoute
   ServerRoute: typeof ServerRoute
+  ForumCatRoute: typeof ForumCatRoute
   PSlugRoute: typeof PSlugRoute
+  ForumIndexRoute: typeof ForumIndexRoute
+  ForumTIdRoute: typeof ForumTIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -190,13 +216,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChannelsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/forum': {
-      id: '/forum'
-      path: '/forum'
-      fullPath: '/forum'
-      preLoaderRoute: typeof ForumRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -225,11 +244,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forum/': {
+      id: '/forum/'
+      path: '/forum'
+      fullPath: '/forum/'
+      preLoaderRoute: typeof ForumIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forum/$cat': {
+      id: '/forum/$cat'
+      path: '/forum/$cat'
+      fullPath: '/forum/$cat'
+      preLoaderRoute: typeof ForumCatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/$slug': {
       id: '/p/$slug'
       path: '/p/$slug'
       fullPath: '/p/$slug'
       preLoaderRoute: typeof PSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forum/t/$id': {
+      id: '/forum/t/$id'
+      path: '/forum/t/$id'
+      fullPath: '/forum/t/$id'
+      preLoaderRoute: typeof ForumTIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -240,12 +280,14 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
   ChannelsRoute: ChannelsRoute,
-  ForumRoute: ForumRoute,
   ProfileRoute: ProfileRoute,
   ProjectsRoute: ProjectsRoute,
   ResourcesRoute: ResourcesRoute,
   ServerRoute: ServerRoute,
+  ForumCatRoute: ForumCatRoute,
   PSlugRoute: PSlugRoute,
+  ForumIndexRoute: ForumIndexRoute,
+  ForumTIdRoute: ForumTIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

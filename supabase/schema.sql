@@ -244,3 +244,214 @@ create policy "versions admin write" on public.node_versions for all using (publ
 alter table public.node_versions add column if not exists released_ts timestamptz;
 alter table public.node_versions add column if not exists download_url text not null default '';
 alter table public.node_versions add column if not exists downloads jsonb not null default '[]';
+
+
+-- ============================================================
+-- Форум: категории → темы → ответы, лайки, модераторы
+-- ============================================================
+
+-- Команда сайта: админ или модератор
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role in ('admin', 'moderator'));
+$$;
+
+create table if not exists public.forum_categories (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique check (slug ~ '^[a-z0-9-]{1,40}$'),
+  title text not null check (char_length(title) between 1 and 60),
+  description text not null default '' check (char_length(description) <= 200),
+  icon text not null default 'MessageCircle',
+  staff_only boolean not null default false, -- темы создаёт только команда (объявления, правила)
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.forum_topics (
+  id uuid primary key default gen_random_uuid(),
+  category_id uuid not null references public.forum_categories(id) on delete cascade,
+  author_id uuid references public.profiles(id) on delete set null default auth.uid(),
+  title text not null check (char_length(btrim(title)) between 3 and 120),
+  body text not null check (char_length(btrim(body)) between 1 and 10000),
+  pinned boolean not null default false,
+  closed boolean not null default false,
+  solved boolean not null default false,
+  reply_count int not null default 0,
+  like_count int not null default 0,
+  last_post_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
+);
+create index if not exists forum_topics_cat on public.forum_topics (category_id, pinned desc, last_post_at desc);
+
+create table if not exists public.forum_posts (
+  id uuid primary key default gen_random_uuid(),
+  topic_id uuid not null references public.forum_topics(id) on delete cascade,
+  author_id uuid references public.profiles(id) on delete set null default auth.uid(),
+  reply_to uuid references public.forum_posts(id) on delete set null,
+  body text not null check (char_length(btrim(body)) between 1 and 10000),
+  like_count int not null default 0,
+  created_at timestamptz not null default now(),
+  edited_at timestamptz
+);
+create index if not exists forum_posts_topic on public.forum_posts (topic_id, created_at);
+
+create table if not exists public.forum_likes (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade default auth.uid(),
+  topic_id uuid references public.forum_topics(id) on delete cascade,
+  post_id uuid references public.forum_posts(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  check ((topic_id is null) <> (post_id is null)),
+  unique (user_id, topic_id),
+  unique (user_id, post_id)
+);
+create index if not exists forum_likes_post on public.forum_likes (post_id);
+create index if not exists forum_likes_topic on public.forum_likes (topic_id);
+
+-- ---------- Защита полей: обычный пользователь не может закрепить/закрыть/накрутить счётчики ----------
+create or replace function public.forum_topic_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if current_setting('forum.sys', true) = '1' then return new; end if;
+  if tg_op = 'INSERT' then
+    new.author_id := auth.uid();
+    new.reply_count := 0; new.like_count := 0;
+    new.last_post_at := now(); new.created_at := now(); new.edited_at := null;
+    if not public.is_staff() then new.pinned := false; new.closed := false; end if;
+    new.solved := false;
+    return new;
+  end if;
+  -- UPDATE
+  new.id := old.id; new.author_id := old.author_id; new.created_at := old.created_at;
+  new.reply_count := old.reply_count; new.like_count := old.like_count; new.last_post_at := old.last_post_at;
+  if not public.is_staff() then
+    new.pinned := old.pinned; new.closed := old.closed; new.category_id := old.category_id;
+  end if;
+  if new.title is distinct from old.title or new.body is distinct from old.body then
+    new.edited_at := now();
+  end if;
+  return new;
+end $$;
+drop trigger if exists forum_topic_guard on public.forum_topics;
+create trigger forum_topic_guard before insert or update on public.forum_topics
+  for each row execute function public.forum_topic_guard();
+
+create or replace function public.forum_post_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if current_setting('forum.sys', true) = '1' then return new; end if;
+  if tg_op = 'INSERT' then
+    new.author_id := auth.uid(); new.like_count := 0; new.created_at := now(); new.edited_at := null;
+    return new;
+  end if;
+  new.id := old.id; new.topic_id := old.topic_id; new.author_id := old.author_id;
+  new.created_at := old.created_at; new.like_count := old.like_count; new.reply_to := old.reply_to;
+  if new.body is distinct from old.body then new.edited_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists forum_post_guard on public.forum_posts;
+create trigger forum_post_guard before insert or update on public.forum_posts
+  for each row execute function public.forum_post_guard();
+
+-- ---------- Счётчики ----------
+create or replace function public.forum_post_counter() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('forum.sys', '1', true);
+  if tg_op = 'INSERT' then
+    update public.forum_topics set reply_count = reply_count + 1, last_post_at = new.created_at where id = new.topic_id;
+  else
+    update public.forum_topics t set reply_count = greatest(reply_count - 1, 0),
+      last_post_at = coalesce((select max(created_at) from public.forum_posts p where p.topic_id = t.id), t.created_at)
+      where id = old.topic_id;
+  end if;
+  perform set_config('forum.sys', '', true);
+  return null;
+end $$;
+drop trigger if exists forum_post_counter on public.forum_posts;
+create trigger forum_post_counter after insert or delete on public.forum_posts
+  for each row execute function public.forum_post_counter();
+
+create or replace function public.forum_like_counter() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d int := case when tg_op = 'INSERT' then 1 else -1 end;
+        r public.forum_likes := case when tg_op = 'INSERT' then new else old end;
+begin
+  perform set_config('forum.sys', '1', true);
+  if r.topic_id is not null then
+    update public.forum_topics set like_count = greatest(like_count + d, 0) where id = r.topic_id;
+  else
+    update public.forum_posts set like_count = greatest(like_count + d, 0) where id = r.post_id;
+  end if;
+  perform set_config('forum.sys', '', true);
+  return null;
+end $$;
+drop trigger if exists forum_like_counter on public.forum_likes;
+create trigger forum_like_counter after insert or delete on public.forum_likes
+  for each row execute function public.forum_like_counter();
+
+-- ---------- Права ----------
+alter table public.forum_categories enable row level security;
+alter table public.forum_topics enable row level security;
+alter table public.forum_posts enable row level security;
+alter table public.forum_likes enable row level security;
+
+drop policy if exists "forum cats read" on public.forum_categories;
+create policy "forum cats read" on public.forum_categories for select using (true);
+drop policy if exists "forum cats admin" on public.forum_categories;
+create policy "forum cats admin" on public.forum_categories for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "forum topics read" on public.forum_topics;
+create policy "forum topics read" on public.forum_topics for select using (true);
+drop policy if exists "forum topics insert" on public.forum_topics;
+create policy "forum topics insert" on public.forum_topics for insert to authenticated with check (
+  auth.uid() is not null and (
+    public.is_staff() or not exists (select 1 from public.forum_categories c where c.id = category_id and c.staff_only)
+  )
+);
+drop policy if exists "forum topics update" on public.forum_topics;
+create policy "forum topics update" on public.forum_topics for update to authenticated
+  using (public.is_staff() or (author_id = auth.uid() and not closed))
+  with check (public.is_staff() or author_id = auth.uid());
+drop policy if exists "forum topics delete" on public.forum_topics;
+create policy "forum topics delete" on public.forum_topics for delete to authenticated
+  using (public.is_staff() or author_id = auth.uid());
+
+drop policy if exists "forum posts read" on public.forum_posts;
+create policy "forum posts read" on public.forum_posts for select using (true);
+drop policy if exists "forum posts insert" on public.forum_posts;
+create policy "forum posts insert" on public.forum_posts for insert to authenticated with check (
+  auth.uid() is not null and (
+    public.is_staff() or exists (select 1 from public.forum_topics t where t.id = topic_id and not t.closed)
+  )
+);
+drop policy if exists "forum posts update" on public.forum_posts;
+create policy "forum posts update" on public.forum_posts for update to authenticated
+  using (public.is_staff() or author_id = auth.uid())
+  with check (public.is_staff() or author_id = auth.uid());
+drop policy if exists "forum posts delete" on public.forum_posts;
+create policy "forum posts delete" on public.forum_posts for delete to authenticated
+  using (public.is_staff() or author_id = auth.uid());
+
+drop policy if exists "forum likes read" on public.forum_likes;
+create policy "forum likes read" on public.forum_likes for select using (true);
+drop policy if exists "forum likes insert" on public.forum_likes;
+create policy "forum likes insert" on public.forum_likes for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "forum likes delete" on public.forum_likes;
+create policy "forum likes delete" on public.forum_likes for delete to authenticated using (user_id = auth.uid());
+
+-- Служебные функции не вызываются напрямую через API
+revoke execute on function public.forum_topic_guard() from public, anon, authenticated;
+revoke execute on function public.forum_post_guard() from public, anon, authenticated;
+revoke execute on function public.forum_post_counter() from public, anon, authenticated;
+revoke execute on function public.forum_like_counter() from public, anon, authenticated;
+
+-- Стартовые категории
+insert into public.forum_categories (slug, title, description, icon, staff_only, sort) values
+  ('announcements', 'Объявления', 'Новости, правила и важное от команды.', 'Star', true, 0),
+  ('questions', 'Вопросы', 'Спросите о проектах, сервере или о чём угодно.', 'MessageCircle', false, 1),
+  ('ideas', 'Предложения', 'Идеи для проектов и сервера.', 'Sparkles', false, 2),
+  ('bugs', 'Баги', 'Нашли ошибку — расскажите здесь.', 'Bug', false, 3),
+  ('chat', 'Общение', 'Свободные темы.', 'Users', false, 4)
+on conflict (slug) do nothing;

@@ -15,6 +15,8 @@ interface AuthState {
   user: User | null;
   profile: Profile | null;
   isAdmin: boolean;
+  /** Админ или модератор — модерация форума */
+  isStaff: boolean;
   /** Демо-режим: без Supabase можно включить админку локально, чтобы попробовать её */
   demo: boolean;
   signIn: (email: string, password: string) => Promise<void>;
@@ -117,6 +119,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     demo: !isSupabaseConfigured,
     demoAdmin,
     isAdmin: isSupabaseConfigured ? profile?.role === "admin" : demoAdmin,
+    isStaff: isSupabaseConfigured
+      ? profile?.role === "admin" || profile?.role === "moderator"
+      : demoAdmin,
     async signIn(email, password) {
       const { error } = await supabase!.auth.signInWithPassword({ email, password });
       if (error) throw new Error(ruError(error.message));
