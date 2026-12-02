@@ -28,8 +28,7 @@ function ForumHome() {
       {!isSupabaseConfigured && <Empty>Форум работает только на настоящем сайте.</Empty>}
 
       <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl">Разделы</h2>
+        <div className="flex justify-end">
           <AdminShortcut tab="forum" label="Настроить разделы форума" />
         </div>
         {cats.isLoading && <Empty>Загружаем…</Empty>}
