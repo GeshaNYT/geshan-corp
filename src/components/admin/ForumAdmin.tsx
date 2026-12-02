@@ -14,7 +14,7 @@ import { slugify } from "@/lib/data";
 
 type Draft = Pick<
   ForumCategory,
-  "title" | "slug" | "description" | "icon" | "staff_only" | "parent_id"
+  "title" | "slug" | "description" | "icon" | "staff_only" | "parent_id" | "help_url"
 > & {
   id?: string;
 };
@@ -25,6 +25,7 @@ const EMPTY: Draft = {
   icon: "MessageCircle",
   staff_only: false,
   parent_id: null,
+  help_url: "",
 };
 const ICONS = [
   "MessageCircle",
@@ -86,6 +87,9 @@ export function ForumAdmin() {
           slug,
           description: draft.description.trim(),
           parent_id: draft.parent_id || null,
+          help_url: draft.help_url.trim()
+            ? draft.help_url.trim().replace(/^@/, "https://t.me/")
+            : "",
           sort: draft.id ? undefined : childrenOf(cats, draft.parent_id || null).length,
         }),
       draft.id ? "Раздел сохранён" : "Раздел добавлен",
@@ -218,6 +222,12 @@ function Editor({
         maxLength={200}
         value={draft.description}
         onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+      />
+      <input
+        className={input}
+        placeholder="Поддержка (необязательно): @бот или ссылка — кнопка «Нужна помощь?»"
+        value={draft.help_url}
+        onChange={(e) => setDraft({ ...draft, help_url: e.target.value })}
       />
       <label className="block text-xs text-muted-foreground">
         Где находится

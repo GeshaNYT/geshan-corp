@@ -460,3 +460,5 @@ on conflict (slug) do nothing;
 -- Подразделы форума
 alter table public.forum_categories add column if not exists parent_id uuid references public.forum_categories(id) on delete cascade;
 create index if not exists forum_categories_parent on public.forum_categories (parent_id, sort);
+
+alter table public.forum_categories add column if not exists help_url text not null default '';

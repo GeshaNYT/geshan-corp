@@ -6,7 +6,7 @@ import { NodeIcon } from "@/components/NodeIcon";
 import { Empty, SignInHint, TopicRow, fieldCls } from "@/components/forum/ForumUI";
 import { useAuth } from "@/lib/auth";
 import { childrenOf, useForumActions, useForumCategories, useForumTopics } from "@/lib/forum";
-import { CategoryCard } from "@/components/forum/CategoryCard";
+import { CategoryCard, HelpLink } from "@/components/forum/CategoryCard";
 
 export const Route = createFileRoute("/forum/$cat")({
   head: () => ({ meta: [{ title: "Форум — Geshan Corporation" }] }),
@@ -97,6 +97,8 @@ function CategoryPage() {
           ))}
         </div>
       )}
+
+      <HelpLink url={cat?.help_url || parent?.help_url} />
 
       {canPost && !open && (
         <button

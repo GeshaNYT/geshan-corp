@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Lock } from "lucide-react";
+import { ChevronDown, ChevronRight, LifeBuoy, Lock } from "lucide-react";
 import { NodeIcon } from "@/components/NodeIcon";
 import type { ForumCategory } from "@/lib/forum";
 
@@ -62,8 +62,32 @@ export function CategoryGroup({ group, items }: { group: ForumCategory; items: F
           {items.map((c) => (
             <CategoryCard key={c.id} c={c} />
           ))}
+          <HelpLink url={group.help_url} />
         </div>
       )}
     </div>
+  );
+}
+
+/** «Нужна помощь? Напишите в бота» — если у группы указана ссылка поддержки */
+export function HelpLink({ url }: { url?: string | null }) {
+  if (!url) return null;
+  const handle = url.match(/t\.me\/([A-Za-z0-9_]+)/i)?.[1];
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center gap-3 rounded-2xl border border-dashed border-primary/50 p-4 text-sm transition hover:border-primary"
+    >
+      <LifeBuoy className="h-5 w-5 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">Нужна помощь или есть вопрос?</span>
+        <span className="block text-muted-foreground">
+          Напишите {handle ? <span className="text-primary">@{handle}</span> : "в поддержку"} — там
+          ответят.
+        </span>
+      </span>
+    </a>
   );
 }

@@ -21,6 +21,8 @@ export interface ForumCategory {
   sort: number;
   /** родительский раздел (MineCube → Правила); у групп верхнего уровня — null */
   parent_id: string | null;
+  /** ссылка «Нужна помощь?» — например, бот поддержки (показывается в группе и её разделах) */
+  help_url: string;
 }
 
 export interface ForumTopic {
