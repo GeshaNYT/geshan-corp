@@ -3,10 +3,19 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Check, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
 import { NodeIcon } from "@/components/NodeIcon";
-import { forumCategoriesApi, forumKeys, useForumCategories, type ForumCategory } from "@/lib/forum";
+import {
+  childrenOf,
+  forumCategoriesApi,
+  forumKeys,
+  useForumCategories,
+  type ForumCategory,
+} from "@/lib/forum";
 import { slugify } from "@/lib/data";
 
-type Draft = Pick<ForumCategory, "title" | "slug" | "description" | "icon" | "staff_only"> & {
+type Draft = Pick<
+  ForumCategory,
+  "title" | "slug" | "description" | "icon" | "staff_only" | "parent_id"
+> & {
   id?: string;
 };
 const EMPTY: Draft = {
@@ -15,6 +24,7 @@ const EMPTY: Draft = {
   description: "",
   icon: "MessageCircle",
   staff_only: false,
+  parent_id: null,
 };
 const ICONS = [
   "MessageCircle",
@@ -37,6 +47,12 @@ export function ForumAdmin() {
   const { data: cats = [] } = useForumCategories();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
+  // Разделы деревом: группа, под ней её подразделы
+  const ordered = childrenOf(cats, null).flatMap((g) => [
+    { c: g, depth: 0 },
+    ...childrenOf(cats, g.id).map((c) => ({ c, depth: 1 })),
+  ]);
+  const groups = childrenOf(cats, null);
 
   const run = async (fn: () => Promise<unknown>, msg: string) => {
     setBusy(true);
@@ -69,15 +85,17 @@ export function ForumAdmin() {
           title,
           slug,
           description: draft.description.trim(),
-          sort: draft.id ? undefined : cats.length,
+          parent_id: draft.parent_id || null,
+          sort: draft.id ? undefined : childrenOf(cats, draft.parent_id || null).length,
         }),
       draft.id ? "Раздел сохранён" : "Раздел добавлен",
     );
     if (ok) setDraft(null);
   };
 
-  const move = (i: number, d: -1 | 1) => {
-    const ids = cats.map((c) => c.id);
+  const move = (c: ForumCategory, d: -1 | 1) => {
+    const ids = childrenOf(cats, c.parent_id ?? null).map((x) => x.id);
+    const i = ids.indexOf(c.id);
     const j = i + d;
     if (j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -87,18 +105,29 @@ export function ForumAdmin() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Разделы форума. Если включить «Пишет только команда», темы там создают только админ и
+        Разделы форума: группы (MineCube, GeLink…) и подразделы внутри них. Темы создаются в
+        подразделах. Если включить «Пишет только команда», темы там создают только админ и
         модераторы (удобно для объявлений и правил), а читать, отвечать и лайкать могут все.
         Модераторов назначают во вкладке «Люди».
       </p>
       <div className="space-y-2">
-        {cats.map((c, i) =>
+        {ordered.map(({ c, depth }) =>
           draft?.id === c.id ? (
-            <Editor key={c.id} draft={draft} setDraft={setDraft} busy={busy} onSave={save} />
+            <Editor
+              key={c.id}
+              draft={draft}
+              setDraft={setDraft}
+              busy={busy}
+              onSave={save}
+              groups={groups.filter((g) => g.id !== c.id)}
+            />
           ) : (
             <div
               key={c.id}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card/40 p-3"
+              className={
+                "flex items-center gap-3 rounded-2xl border border-border bg-card/40 p-3 " +
+                (depth ? "ml-6" : "")
+              }
             >
               <NodeIcon name={c.icon} className="h-4 w-4 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
@@ -109,14 +138,10 @@ export function ForumAdmin() {
                 <p className="truncate text-xs text-muted-foreground">/forum/{c.slug}</p>
               </div>
               <div className="flex shrink-0 gap-1">
-                <IconBtn label="Выше" disabled={busy || i === 0} onClick={() => move(i, -1)}>
+                <IconBtn label="Выше" disabled={busy} onClick={() => move(c, -1)}>
                   <ArrowUp className="h-4 w-4" />
                 </IconBtn>
-                <IconBtn
-                  label="Ниже"
-                  disabled={busy || i === cats.length - 1}
-                  onClick={() => move(i, 1)}
-                >
+                <IconBtn label="Ниже" disabled={busy} onClick={() => move(c, 1)}>
                   <ArrowDown className="h-4 w-4" />
                 </IconBtn>
                 <IconBtn label="Изменить" disabled={busy} onClick={() => setDraft({ ...c })}>
@@ -142,7 +167,7 @@ export function ForumAdmin() {
         )}
       </div>
       {draft && !draft.id ? (
-        <Editor draft={draft} setDraft={setDraft} busy={busy} onSave={save} />
+        <Editor draft={draft} setDraft={setDraft} busy={busy} onSave={save} groups={groups} />
       ) : (
         <button
           type="button"
@@ -161,11 +186,13 @@ function Editor({
   setDraft,
   busy,
   onSave,
+  groups,
 }: {
   draft: Draft;
   setDraft: (d: Draft | null) => void;
   busy: boolean;
   onSave: () => void;
+  groups: ForumCategory[];
 }) {
   const input =
     "w-full rounded-xl border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary";
@@ -192,6 +219,21 @@ function Editor({
         value={draft.description}
         onChange={(e) => setDraft({ ...draft, description: e.target.value })}
       />
+      <label className="block text-xs text-muted-foreground">
+        Где находится
+        <select
+          className={input + " mt-1"}
+          value={draft.parent_id ?? ""}
+          onChange={(e) => setDraft({ ...draft, parent_id: e.target.value || null })}
+        >
+          <option value="">Отдельная группа (верхний уровень)</option>
+          {groups.map((g) => (
+            <option key={g.id} value={g.id}>
+              Внутри «{g.title}»
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="flex flex-wrap gap-1.5">
         {ICONS.map((ic) => (
           <button

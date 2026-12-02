@@ -19,6 +19,8 @@ export interface ForumCategory {
   icon: string;
   staff_only: boolean;
   sort: number;
+  /** родительский раздел (MineCube → Правила); у групп верхнего уровня — null */
+  parent_id: string | null;
 }
 
 export interface ForumTopic {
@@ -246,6 +248,13 @@ export function useForumActions() {
       refresh(t.id, t.category_id);
     },
   };
+}
+
+/** Подразделы раздела, по порядку */
+export function childrenOf(cats: ForumCategory[] | undefined, parentId: string | null) {
+  return (cats ?? [])
+    .filter((c) => (c.parent_id ?? null) === parentId)
+    .sort((a, b) => a.sort - b.sort);
 }
 
 export const forumCategoriesApi = {

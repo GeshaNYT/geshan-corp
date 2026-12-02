@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { NodeIcon } from "@/components/NodeIcon";
 import { Empty, SignInHint, TopicRow, fieldCls } from "@/components/forum/ForumUI";
 import { useAuth } from "@/lib/auth";
-import { useForumActions, useForumCategories, useForumTopics } from "@/lib/forum";
+import { childrenOf, useForumActions, useForumCategories, useForumTopics } from "@/lib/forum";
+import { CategoryCard } from "@/components/forum/CategoryCard";
 
 export const Route = createFileRoute("/forum/$cat")({
   head: () => ({ meta: [{ title: "Форум — Geshan Corporation" }] }),
@@ -17,6 +18,8 @@ function CategoryPage() {
   const { user, isStaff } = useAuth();
   const cats = useForumCategories();
   const cat = cats.data?.find((c) => c.slug === slug);
+  const parent = cat?.parent_id ? cats.data?.find((c) => c.id === cat.parent_id) : undefined;
+  const subs = cat ? childrenOf(cats.data, cat.id) : [];
   const topics = useForumTopics(cat?.id);
   const actions = useForumActions();
   const navigate = useNavigate();
@@ -38,7 +41,9 @@ function CategoryPage() {
       </div>
     );
 
-  const canPost = Boolean(user) && Boolean(cat) && (!cat!.staff_only || isStaff);
+  // В группе (MineCube, GeLink…) темы не создаются — только в её подразделах
+  const canPost =
+    Boolean(user) && Boolean(cat) && subs.length === 0 && (!cat!.staff_only || isStaff);
 
   const submit = async () => {
     if (!cat) return;
@@ -59,10 +64,11 @@ function CategoryPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Link
-        to="/forum"
+        to={parent ? "/forum/$cat" : "/forum"}
+        params={parent ? { cat: parent.slug } : undefined}
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
       >
-        <ArrowLeft className="h-4 w-4" /> Форум
+        <ArrowLeft className="h-4 w-4" /> {parent?.title ?? "Форум"}
       </Link>
 
       {cat && (
@@ -82,6 +88,14 @@ function CategoryPage() {
           <Lock className="h-3 w-3" /> Темы здесь публикует команда. Читать и ставить лайки может
           каждый.
         </p>
+      )}
+
+      {subs.length > 0 && (
+        <div className="space-y-2">
+          {subs.map((c) => (
+            <CategoryCard key={c.id} c={c} />
+          ))}
+        </div>
       )}
 
       {canPost && !open && (
@@ -141,11 +155,15 @@ function CategoryPage() {
         </div>
       )}
 
-      {!user && cat && !cat.staff_only && <SignInHint>Чтобы создать тему, нужно войти.</SignInHint>}
+      {!user && cat && !cat.staff_only && subs.length === 0 && (
+        <SignInHint>Чтобы создать тему, нужно войти.</SignInHint>
+      )}
 
       <div className="space-y-2">
         {(cats.isLoading || topics.isLoading) && <Empty>Загружаем…</Empty>}
-        {topics.data?.length === 0 && <Empty>В этом разделе пока нет тем.</Empty>}
+        {topics.data?.length === 0 && subs.length === 0 && (
+          <Empty>В этом разделе пока нет тем.</Empty>
+        )}
         {(topics.data ?? []).map((t) => (
           <TopicRow key={t.id} t={t} />
         ))}
