@@ -462,3 +462,5 @@ alter table public.forum_categories add column if not exists parent_id uuid refe
 create index if not exists forum_categories_parent on public.forum_categories (parent_id, sort);
 
 alter table public.forum_categories add column if not exists help_url text not null default '';
+
+alter table public.forum_categories add column if not exists help_links jsonb not null default '[]'::jsonb;

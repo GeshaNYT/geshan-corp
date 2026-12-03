@@ -14,9 +14,11 @@ import { slugify } from "@/lib/data";
 
 type Draft = Pick<
   ForumCategory,
-  "title" | "slug" | "description" | "icon" | "staff_only" | "parent_id" | "help_url"
+  "title" | "slug" | "description" | "icon" | "staff_only" | "parent_id"
 > & {
   id?: string;
+  /** кнопки помощи строками: «Бот поддержки — @GeshanCo_bot» */
+  helpText: string;
 };
 const EMPTY: Draft = {
   title: "",
@@ -25,7 +27,7 @@ const EMPTY: Draft = {
   icon: "MessageCircle",
   staff_only: false,
   parent_id: null,
-  help_url: "",
+  helpText: "",
 };
 const ICONS = [
   "MessageCircle",
@@ -82,14 +84,12 @@ export function ForumAdmin() {
     const ok = await run(
       () =>
         forumCategoriesApi.save({
-          ...draft,
+          ...(({ helpText: _h, ...rest }) => rest)(draft),
           title,
           slug,
           description: draft.description.trim(),
           parent_id: draft.parent_id || null,
-          help_url: draft.help_url.trim()
-            ? draft.help_url.trim().replace(/^@/, "https://t.me/")
-            : "",
+          help_links: parseHelp(draft.helpText),
           sort: draft.id ? undefined : childrenOf(cats, draft.parent_id || null).length,
         }),
       draft.id ? "Раздел сохранён" : "Раздел добавлен",
@@ -148,7 +148,11 @@ export function ForumAdmin() {
                 <IconBtn label="Ниже" disabled={busy} onClick={() => move(c, 1)}>
                   <ArrowDown className="h-4 w-4" />
                 </IconBtn>
-                <IconBtn label="Изменить" disabled={busy} onClick={() => setDraft({ ...c })}>
+                <IconBtn
+                  label="Изменить"
+                  disabled={busy}
+                  onClick={() => setDraft({ ...c, helpText: helpToText(c.help_links) })}
+                >
                   <Pencil className="h-4 w-4" />
                 </IconBtn>
                 <IconBtn
@@ -223,12 +227,16 @@ function Editor({
         value={draft.description}
         onChange={(e) => setDraft({ ...draft, description: e.target.value })}
       />
-      <input
-        className={input}
-        placeholder="Поддержка (необязательно): @бот или ссылка — кнопка «Нужна помощь?»"
-        value={draft.help_url}
-        onChange={(e) => setDraft({ ...draft, help_url: e.target.value })}
-      />
+      <label className="block text-xs text-muted-foreground">
+        Кнопки «Нужна помощь?» (необязательно), по одной в строке
+        <textarea
+          className={input + " mt-1"}
+          rows={2}
+          placeholder={"Бот поддержки — @GeshanCo_bot\nГруппа сервера — https://t.me/chat_minecube"}
+          value={draft.helpText}
+          onChange={(e) => setDraft({ ...draft, helpText: e.target.value })}
+        />
+      </label>
       <label className="block text-xs text-muted-foreground">
         Где находится
         <select
@@ -314,4 +322,23 @@ function IconBtn({
       {children}
     </button>
   );
+}
+
+function parseHelp(text: string) {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const m = line.match(/^(.*?)\s*[—–-]\s*(\S+)$/);
+      const label = (m ? m[1] : "").trim();
+      let url = (m ? m[2] : line).trim();
+      if (url.startsWith("@")) url = `https://t.me/${url.slice(1)}`;
+      else if (!/^https?:\/\//.test(url)) url = `https://${url}`;
+      return { label: label || url.replace(/^https?:\/\//, ""), url };
+    });
+}
+
+function helpToText(links: { label: string; url: string }[] | undefined) {
+  return (links ?? []).map((l) => `${l.label} — ${l.url}`).join("\n");
 }

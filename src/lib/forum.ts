@@ -23,6 +23,8 @@ export interface ForumCategory {
   parent_id: string | null;
   /** ссылка «Нужна помощь?» — например, бот поддержки (показывается в группе и её разделах) */
   help_url: string;
+  /** кнопки «Нужна помощь?»: бот, группа и т.д. */
+  help_links: { label: string; url: string }[];
 }
 
 export interface ForumTopic {

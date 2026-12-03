@@ -62,32 +62,53 @@ export function CategoryGroup({ group, items }: { group: ForumCategory; items: F
           {items.map((c) => (
             <CategoryCard key={c.id} c={c} />
           ))}
-          <HelpLink url={group.help_url} />
+          <HelpLink links={group.help_links} />
         </div>
       )}
     </div>
   );
 }
 
-/** «Нужна помощь? Напишите в бота» — если у группы указана ссылка поддержки */
-export function HelpLink({ url }: { url?: string | null }) {
-  if (!url) return null;
+/** Блок «Нужна помощь?» с кнопками в Telegram (бот, группа…) */
+export function HelpLink({ links }: { links?: { label: string; url: string }[] | null }) {
+  const list = (links ?? []).filter((l) => l.url);
+  if (!list.length) return null;
+  return (
+    <div className="rounded-2xl border border-dashed border-primary/50 p-4">
+      <p className="flex items-center gap-2 font-medium">
+        <LifeBuoy className="h-5 w-5 shrink-0 text-primary" /> Нужна помощь или есть вопрос?
+      </p>
+      <p className="mt-0.5 text-sm text-muted-foreground">Пишите в Telegram — там ответят.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {list.map((l) => (
+          <TelegramButton key={l.url} label={l.label} url={l.url} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function TelegramButton({ label, url }: { label: string; url: string }) {
   const handle = url.match(/t\.me\/([A-Za-z0-9_]+)/i)?.[1];
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-3 rounded-2xl border border-dashed border-primary/50 p-4 text-sm transition hover:border-primary"
+      className="inline-flex items-center gap-2 rounded-full border border-[#2AABEE]/50 bg-[#2AABEE]/10 px-3 py-1.5 text-sm transition hover:border-[#2AABEE]"
     >
-      <LifeBuoy className="h-5 w-5 shrink-0 text-primary" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">Нужна помощь или есть вопрос?</span>
-        <span className="block text-muted-foreground">
-          Напишите {handle ? <span className="text-primary">@{handle}</span> : "в поддержку"} — там
-          ответят.
-        </span>
-      </span>
+      <TelegramIcon className="h-4 w-4 text-[#2AABEE]" />
+      <span>{label}</span>
+      {handle && <span className="text-xs text-muted-foreground">@{handle}</span>}
     </a>
+  );
+}
+
+/** Значок Telegram (самолётик в круге) */
+export function TelegramIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm5.56 8.16-1.82 8.6c-.14.6-.5.76-1 .47l-2.78-2.05-1.34 1.29c-.15.15-.27.27-.56.27l.2-2.83 5.15-4.65c.22-.2-.05-.31-.35-.11l-6.37 4-2.74-.86c-.6-.19-.6-.6.12-.88l10.7-4.13c.5-.18.93.12.79.88Z" />
+    </svg>
   );
 }

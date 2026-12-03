@@ -98,7 +98,7 @@ function CategoryPage() {
         </div>
       )}
 
-      <HelpLink url={cat?.help_url || parent?.help_url} />
+      <HelpLink links={cat?.help_links?.length ? cat.help_links : parent?.help_links} />
 
       {canPost && !open && (
         <button
