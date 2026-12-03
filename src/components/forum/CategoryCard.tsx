@@ -76,7 +76,7 @@ export function HelpLink({ links }: { links?: { label: string; url: string }[] |
   return (
     <div className="rounded-2xl border border-dashed border-primary/50 p-4">
       <p className="flex items-center gap-2 font-medium">
-        <LifeBuoy className="h-5 w-5 shrink-0 text-primary" /> Нужна помощь или есть вопрос?
+        <LifeBuoy className="h-5 w-5 shrink-0 text-primary" /> Вопрос, баг или нужна помощь?
       </p>
       <p className="mt-0.5 text-sm text-muted-foreground">Пишите в Telegram — там ответят.</p>
       <div className="mt-3 flex flex-wrap gap-2">
