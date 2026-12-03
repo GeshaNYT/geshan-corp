@@ -112,3 +112,27 @@ export function TelegramIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** Раздел-ссылки без подразделов (например, «Общение»): только кнопки в Telegram, без тем на сайте */
+export function LinksCard({ c }: { c: ForumCategory }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card/40 p-4">
+      <div className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10">
+          <NodeIcon name={c.icon} className="h-5 w-5 text-primary" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{c.title}</span>
+          {c.description && (
+            <span className="block text-sm text-muted-foreground">{c.description}</span>
+          )}
+        </span>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {c.help_links.map((l) => (
+          <TelegramButton key={l.url} label={l.label} url={l.url} />
+        ))}
+      </div>
+    </div>
+  );
+}

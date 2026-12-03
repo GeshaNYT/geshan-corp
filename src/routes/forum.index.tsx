@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminShortcut } from "@/components/AdminShortcut";
-import { CategoryCard, CategoryGroup } from "@/components/forum/CategoryCard";
+import { CategoryCard, CategoryGroup, LinksCard } from "@/components/forum/CategoryCard";
 import { PageHeader } from "@/components/PageHeader";
 import { Empty, SignInHint, TopicRow } from "@/components/forum/ForumUI";
 import { useAuth } from "@/lib/auth";
@@ -21,8 +21,8 @@ function ForumHome() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader eyebrow="Сообщество" title="Форум">
-        Объявления, вопросы, идеи и общение. Читать может каждый, а писать и ставить лайки — после
-        входа.
+        Правила и объявления MineCube, а общение — в наших чатах в Telegram. Читать может каждый,
+        отвечать и ставить лайки — после входа.
       </PageHeader>
 
       {!isSupabaseConfigured && <Empty>Форум работает только на настоящем сайте.</Empty>}
@@ -34,11 +34,10 @@ function ForumHome() {
         {cats.isLoading && <Empty>Загружаем…</Empty>}
         {childrenOf(cats.data, null).map((g) => {
           const items = childrenOf(cats.data, g.id);
-          return items.length ? (
-            <CategoryGroup key={g.id} group={g} items={items} />
-          ) : (
-            <CategoryCard key={g.id} c={g} />
-          );
+          if (items.length) return <CategoryGroup key={g.id} group={g} items={items} />;
+          // Без подразделов, но с кнопками — это раздел-ссылки (общение в Telegram)
+          if (g.help_links?.length) return <LinksCard key={g.id} c={g} />;
+          return <CategoryCard key={g.id} c={g} />;
         })}
       </section>
 
